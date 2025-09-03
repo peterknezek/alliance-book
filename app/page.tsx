@@ -1,103 +1,103 @@
-import Image from "next/image";
+import { Metadata } from 'next';
+import CharacterList from "@/components/CharacterList";
+import CharacterFilters from "@/components/CharacterFilters";
+import { CharacterFilters as CharacterFiltersType, getCharactersCount } from "@/lib/swapi-server";
+import { getFilmNameFromUrl } from '@/lib/constants';
 
-export default function Home() {
+interface HomeProps {
+  searchParams: { 
+    page?: string;
+    search?: string;
+    gender?: string;
+    films?: string;
+  };
+}
+
+// Generate dynamic metadata for SEO
+export async function generateMetadata({ searchParams }: HomeProps): Promise<Metadata> {
+  const params = await searchParams;
+  const page = params.page ? parseInt(params.page, 10) : 1;
+  const search = params.search;
+  const gender = params.gender;
+  const films = params.films;
+  
+  let title = 'Star Wars Characters';
+  let description = 'Browse Star Wars characters from the SWAPI database';
+  
+  if (search) {
+    title = `Search: "${search}" | ${title}`;
+    description = `Search results for "${search}" in Star Wars characters`;
+  }
+  
+  if (gender && gender !== 'all') {
+    title = `${gender.charAt(0).toUpperCase() + gender.slice(1)} Characters | ${title}`;
+    description = `Browse ${gender} Star Wars characters`;
+  }
+  
+  if (films && films !== 'all') {
+    const filmUrl = `https://swapi.py4e.com/api/films/${films}/`;
+    const filmName = getFilmNameFromUrl(filmUrl);
+    title = `${filmName} Characters | ${title}`;
+    description = `Browse Star Wars characters from ${filmName}`;
+  }
+  
+  const pageTitle = page > 1 ? ` - Page ${page}` : '';
+  
+  return {
+    title: `${title}${pageTitle} | Alliance Book`,
+    description: `${description}${page > 1 ? ` - Page ${page}` : ''}. Server-side rendered for optimal performance and SEO.`,
+    openGraph: {
+      title: `${title}${pageTitle} | Alliance Book`,
+      description: `${description}${page > 1 ? ` - Page ${page}` : ''}`,
+    },
+  };
+}
+
+export default async function Home({ searchParams }: HomeProps) {
+  const params = await searchParams;
+  const page = params.page ? parseInt(params.page, 10) : 1;
+  const filters: CharacterFiltersType = {
+    search: params.search,
+    gender: params.gender,
+    films: params.films,
+  };
+
+  // Get total count for pagination
+  const totalCount = await getCharactersCount();
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      {/* Skip Links for Keyboard Navigation */}
+      <div className="sr-only focus-within:not-sr-only">
+        <a 
+          href="#main-content" 
+          className="absolute top-4 left-4 bg-blue-600 text-white px-4 py-2 rounded-md z-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          Skip to main content
+        </a>
+        <a 
+          href="#filters" 
+          className="absolute top-4 left-48 bg-blue-600 text-white px-4 py-2 rounded-md z-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          Skip to filters
+        </a>
+      </div>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      <div className="container mx-auto px-4 py-8">
+        <main id="main-content" role="main" aria-label="Star Wars Characters">
+          <header className="mb-8">
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+              Star Wars Characters
+            </h1>
+            <p className="text-gray-600 dark:text-gray-400">
+              Browse and filter Star Wars characters from the SWAPI database
+            </p>
+          </header>
+          
+          <CharacterFilters initialFilters={filters} />
+          <CharacterList page={page} filters={filters} totalCount={totalCount} />
+        </main>
+      </div>
     </div>
   );
 }
